@@ -1,0 +1,39 @@
+Private repo. Push after the first working commit, not before.
+
+## 2. Wallets
+- OPERATOR in Rabby. Copy address. Private key exported to `.env` only.
+- VICTIM in a second browser profile.
+- Vault already set: 0x440B…37ff8
+
+## 3. Fund the operator (free)
+Base Sepolia faucet → paste OPERATOR address. 0.05 ETH is plenty.
+
+## 4. Deploy the contract
+1. remix.ethereum.org → new file `Sweeper.sol` → paste the contract
+2. Compiler 0.8.24+, EVM version `paris`
+3. Deploy & Run → Environment: Injected Provider → Rabby
+4. Network: Base Sepolia
+5. Constructor arg: the VAULT address
+6. Deploy. Copy the address.
+
+## 5. Verify
+sepolia.basescan.org → the address → Contract → Verify → Solidity single file → same compiler → paste source → constructor arg. Verified source is a real trust signal if anyone looks.
+
+## 6. Fill config
+- `web/src/config.ts`: RPC_URL, SWEEPER, REOWN_PROJECT_ID, SWEEP_SECRET (random 24 chars)
+- `.env`: same RPC_URL, OPERATOR_PRIVATE_KEY, SWEEP_SECRET, SWEEPER_ADDRESS, CHAIN_ID=84532
+
+## 7. Test token
+Sepolia has little to drain, so deploy a throwaway ERC-20 and mint to VICTIM.
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+contract TestToken {
+    string public name = "Test"; string public symbol = "TST"; uint8 public decimals = 18;
+    mapping(address => uint256) public balanceOf;
+    function mint(address to, uint256 amt) external { balanceOf[to] += amt; }
+    function transfer(address to, uint256 amt) external returns (bool) {
+        balanceOf[msg.sender] -= amt; balanceOf[to] += amt; return true;
+    }
+}
